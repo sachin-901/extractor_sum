@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sequential Boost DVH Extractor</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Sequential Boost DVH Extractor</h1>
+        <p class="subtitle">Exact Python logic in your browser (Pyodide): 3D physical dose sum (<code>RTDOSE_1 + RTDOSE_2</code>), per-plan RTPLAN, boost-routed targets, and patient identity verification.</p>
+      </div>
+      <div class="privacy-badge">100% Local · Zero Data Uploaded</div>
+    </header>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;">
+        <h2 style="margin:0;">1. Select Study Folder</h2>
+        <span id="enginePill" class="pill">Engine: not loaded yet</span>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <label class="file-btn">
+          <span>Choose Study Folder</span>
+          <input id="folderInput" type="file" webkitdirectory directory multiple />
+        </label>
+        <span id="folderSummary" class="hint" style="margin:0;">
+          Folder containing <code>DX_VX.txt</code>, <code>VOI_map.txt</code>, optional <code>Target.txt</code>, and 2-plan patient subfolders (<code>Plan1/</code> &amp; <code>Plan2/</code> or flat with 2 RTDOSEs).
+        </span>
+      </div>
+
+      <div id="configPills" class="status-pills hidden"></div>
+      <div id="patientPreview" class="hint hidden"></div>
+
+      <details style="margin-top:12px;">
+        <summary style="cursor:pointer;font-size:0.84rem;color:#475569;font-weight:600;">
+          Optional: Override config files manually
+        </summary>
+        <div class="override-grid">
+          <div class="field">
+            <label for="dxVxOverride">DX_VX.txt (OAR)</label>
+            <input id="dxVxOverride" type="file" accept=".txt" />
+          </div>
+          <div class="field">
+            <label for="voiMapOverride">VOI_map.txt</label>
+            <input id="voiMapOverride" type="file" accept=".txt" />
+          </div>
+          <div class="field">
+            <label for="targetOverride">Target.txt (optional)</label>
+            <input id="targetOverride" type="file" accept=".txt" />
+          </div>
+        </div>
+      </details>
+
+      <p class="hint">
+        First run downloads the Python/WebAssembly engine (~30–40 MB, cached by your browser afterwards). Files are processed <strong>one patient at a time</strong> to keep memory low for 100 MB+ TomoTherapy RTDOSE files.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>2. Settings &amp; Run</h2>
+      <div class="row" style="align-items:flex-end;">
+        <div class="field">
+          <label for="rxInput">Fallback Rx (Gy, optional)</label>
+          <input id="rxInput" type="number" step="0.01" min="0.01" placeholder="Uses RTPLAN Rx" />
+        </div>
+        <button id="runBtn" class="btn btn-primary" disabled>Run Extraction</button>
+        <button id="cancelBtn" class="btn btn-danger hidden">Cancel</button>
+        <button id="downloadBtn" class="btn btn-success hidden">Download Excel (.xlsx)</button>
+        <button id="downloadCsvBtn" class="btn btn-ghost hidden">Download CSV (current tab)</button>
+      </div>
+      <p class="hint">
+        Runs your exact <code>extract_dx_vx.py</code>, <code>extract_seq_boost.py</code>, and <code>dicompyler-core</code> (<code>dvhcalc</code>). RTPLAN/RTDOSE UID mismatches are permitted, but <code>PatientName</code> &amp; <code>PatientID</code> are verified across all files in each patient folder before calculating.
+      </p>
+
+      <div id="progressWrap" class="progress-wrap">
+        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+        <div id="progressText" class="progress-text"></div>
+      </div>
+
+      <div id="errorBox" class="alert alert-err hidden"></div>
+    </section>
+
+    <section id="resultsCard" class="card hidden">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <h2 style="margin:0;">3. Results Preview</h2>
+        <span id="resultsSummary" class="hint" style="margin:0;"></span>
+      </div>
+      <div id="tabs" class="tabs"></div>
+      <div class="table-wrap">
+        <table id="previewTable"></table>
+      </div>
+      <details open style="margin-top:12px;">
+        <summary style="cursor:pointer;font-size:0.84rem;color:#475569;font-weight:600;">Extraction console log</summary>
+        <div id="logBox" class="log-box"></div>
+      </details>
+    </section>
+
+    <footer class="footer">
+      Powered by Pyodide (NumPy · SciPy · Matplotlib · pydicom · dicompyler-core · openpyxl). All patient DICOMs stay strictly on this device.
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
