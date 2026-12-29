@@ -16,6 +16,51 @@
       <div class="privacy-badge">100% Local · Zero Data Uploaded</div>
     </header>
 
+    <details class="card guide-card" open>
+      <summary>About this tool &amp; how to use it (first-time guide)</summary>
+      <div class="guide-body">
+        <div class="guide-col">
+          <h3>What it does &amp; scope</h3>
+          <p>Batch-extracts <strong>2-plan sequential boost</strong> studies (primary + boost) into one styled Excel workbook (<code>SeqBoost_batch_output.xlsx</code>) by running the exact Python scripts and <code>dicompyler-core</code> (<code>dvhcalc</code>) locally in your browser via Pyodide.</p>
+          <ul>
+            <li><strong>Privacy:</strong> All files and calculations stay 100% on your device — zero DICOM or patient data is ever uploaded.</li>
+            <li><strong>Excel sheets produced:</strong>
+              <ul>
+                <li><code>OAR_Sum</code> (1 row/patient): OAR metrics from voxel-wise 3D physical dose sum (<code>RTDOSE_1 + RTDOSE_2</code>). Identical grids add directly; differing grids resample trilinearly onto the union bounding box at Plan 1's spacing. OAR <code>Vx</code> uses absolute dose in <strong>Gy</strong>.</li>
+                <li><code>Plan</code> (2 rows/patient): Individual <code>Plan1</code> and <code>Plan2</code> TomoTherapy/Radixact parameters from each <code>RTPLAN</code>.</li>
+                <li><code>Target</code> (1 row/patient, <em>if <code>Target.txt</code> present</em>): Targets whose name in <code>Target.txt</code> contains <code>boost</code> (e.g., <code>PTV_boost</code>) use <strong>Plan2</strong> alone; all other targets use <strong>Plan1</strong> alone.</li>
+                <li><code>Batch_Log</code>: Pairing audit trail, <code>FrameOfRef_Match</code>, <code>Sum_Method</code>, identity-check notes, missing ROIs, and errors.</li>
+              </ul>
+            </li>
+            <li><strong>Patient identity safety check:</strong> <code>RTPLAN</code>/<code>RTDOSE</code> UID mismatches are allowed (for separate TPS exports), but <code>PatientName</code> (order-insensitive / omitted-middle-name aware) and <code>PatientID</code> are checked across all files in each patient folder. Any mismatch skips the patient and logs an <code>ERROR</code>.</li>
+            <li><strong>Out of scope:</strong> Single-plan studies (use the single-plan extractor), &gt;2 plans per patient, non-axial orientations, or rescan-CT boosts with different <code>FrameOfReferenceUID</code>s (must be registered first).</li>
+          </ul>
+          <pre class="folder-tree">StudyFolder/
+├── DX_VX.txt          (e.g. Heart: mean, V10, V20)
+├── VOI_map.txt        (e.g. PTV_boost: PTV 2, PTV2_12.5/5#)
+├── Target.txt         (optional; PTV_boost: V95%, CI, HI)
+└── Patients/
+    └── Patient_01/
+        ├── Plan1/     (Primary RTSTRUCT, RTDOSE, RTPLAN)
+        └── Plan2/     (Boost RTSTRUCT, RTDOSE, RTPLAN)</pre>
+        </div>
+        <div class="guide-col">
+          <h3>Step-by-step instructions</h3>
+          <ol>
+            <li><strong>Organize your study folder:</strong> Put <code>DX_VX.txt</code>, <code>VOI_map.txt</code>, and optional <code>Target.txt</code> at the root. Inside each patient folder, put <strong>2 plans</strong> — <strong>strongly recommended:</strong> use <code>Plan1/</code> and <code>Plan2/</code> (or <code>Primary/</code> and <code>Boost/</code>) subfolders so pairing and plan roles are always accurate even if <code>RTPLAN</code> UIDs differ. (Flat folders with 2 <code>RTDOSE</code> files also work when UIDs match.)</li>
+            <li><strong>Select the folder:</strong> Click <strong>Choose Study Folder</strong> below and pick the parent study folder. Wait for the quick header scan and confirm green config pills plus the expected <strong>Patients detected</strong> count.</li>
+            <li><strong>Fallback Rx (optional):</strong> Leave blank to use each plan's own <code>RTPLAN</code> prescription (or <code>=Rx</code> values in <code>Target.txt</code>). Enter a value only if an <code>RTPLAN</code> is missing its prescription dose.</li>
+            <li><strong>Click Run Extraction.</strong> The <em>first</em> run downloads the Python/WebAssembly engine (~30–40 MB, cached afterwards). Patients process one at a time to save memory for 100 MB+ files; rows appear live as each patient finishes.</li>
+            <li><strong>Verify results carefully:</strong> Check <code>Batch_Log</code> first (<code>Status</code>, <code>FrameOfRef_Match</code>, <code>Sum_Method</code>, identity notes, missing ROIs), confirm <code>Plan1</code> has the primary Rx and <code>Plan2</code> has the boost Rx in <code>Plan</code>, then review <code>OAR_Sum</code> and <code>Target</code>.</li>
+            <li><strong>Export:</strong> Click <strong>Download Excel (.xlsx)</strong> for the formatted workbook or <strong>Download CSV</strong> for the active tab.</li>
+          </ol>
+          <div class="guide-note">
+            <strong>Important:</strong> Both <code>RTDOSE</code> files must be <em>total plan doses</em> (not per-fraction). Use <code>boost</code> in the target name inside <code>Target.txt</code> so it routes to <code>Plan2</code>.
+          </div>
+        </div>
+      </div>
+    </details>
+
     <section class="card">
       <div class="row" style="justify-content:space-between;align-items:center;">
         <h2 style="margin:0;">1. Select Study Folder</h2>
